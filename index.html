@@ -57,6 +57,16 @@ pre{overflow:auto;background:#fbfaf7;border:1px solid var(--line);border-radius:
 .note{font-size:13px;color:var(--mute)}
 a{color:var(--blue)}
 .wlab{background:#fff;border:1px solid #c9c3b4;border-radius:8px;padding:0 5px;font:600 10.5px "JetBrains Mono",monospace;color:#4a4538;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pin{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;transform:translate(-11px,-11px)}
+.pin i{flex:none;width:22px;height:22px;border-radius:50%;background:#2f6df6;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center;font:700 11px Inter,sans-serif;font-style:normal;color:#fff}
+.pin.from i{background:#13945a;width:28px;height:28px;font-size:14px;transform:translate(-3px,-3px)}
+.pin.to i{background:#d64545;width:28px;height:28px;font-size:14px;transform:translate(-3px,-3px)}
+.pin b{font:700 13px Inter,sans-serif;color:#1d2733;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.steps{margin:0;padding-left:1.2em;color:var(--mute);font-size:14px}.steps li{margin-bottom:2px}.steps b{color:var(--ink)}
+.trip2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px;color:var(--ink)}
+.swap{padding:10px 12px}
+.big{font-family:"Space Grotesk";font-size:26px;color:var(--blue)}
 .plab{font:700 13px Inter,sans-serif;color:#1d2733;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .leaflet-tooltip.nt{font:12px Inter,sans-serif}
 @media(max-width:600px){table{font-size:13px}#map{height:62vh}}
@@ -71,32 +81,48 @@ a{color:var(--blue)}
 <section class="band main">
   <div class="card mapcard">
     <div id="map" role="application" aria-label="Map of Astana Left Bank"></div>
-    <div class="trip" id="trip"><small>Fastest route</small><b>—</b><small>Upload route.py and press Run</small></div>
+    <div class="trip" id="trip"><small>Click a place on the map: first = From, second = To</small></div>
     <div class="tools">
-      <label class="tg"><input type="checkbox" id="showG" checked> graph</label>
-      <label class="tg"><input type="checkbox" id="showW" checked> minutes</label>
+      <label class="tg"><input type="checkbox" id="showG"> graph</label>
+      <label class="tg"><input type="checkbox" id="showW"> minutes</label>
       <label class="tg"><input type="checkbox" id="showVis" checked> visited nodes</label>
       <label class="tg"><input type="checkbox" id="teacher"> teacher: correct route</label>
     </div>
   </div>
   <div class="col">
     <div class="card">
-      <p class="lbl">1 · Variant</p>
-      <div class="seg" id="vars"></div>
-      <p class="note" id="vdesc" style="margin:.6em 0 0"></p>
+      <ol class="steps">
+        <li><b>Choose your variant</b> (A, B or C).</li>
+        <li><b>Upload route.py</b> — your Dijkstra / A* code.</li>
+        <li><b>Pick “From” and “To”</b> on the map or below, then press <b>Build route</b>.</li>
+      </ol>
+      <div class="seg" id="vars" style="margin-top:12px"></div>
+      <p class="note" id="vdesc" style="margin:.5em 0 0"></p>
     </div>
     <div class="card">
-      <p class="lbl">2 · Your code</p>
+      <p class="lbl">Your code</p>
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose route.py"><b id="fname">Drop route.py here</b><span>or click to choose a file</span></div>
       <input type="file" id="file" accept=".py,text/x-python,text/plain" hidden>
       <details style="margin-top:10px"><summary>…or paste the code</summary><textarea id="code" spellcheck="false" placeholder="def load_graph(edges_file): ..."></textarea></details>
-      <div style="margin-top:12px"><button class="go" id="run">Run all tests</button></div>
-      <p class="status" id="status" aria-live="polite">Loading map data…</p>
     </div>
     <div class="card">
-      <div class="score"><b id="score">–/–</b><span class="note">tests: fastest route</span></div>
-      <div class="scroll"><table><thead><tr><th>Test</th><th>Result</th><th>Your time</th><th>Visited</th></tr></thead><tbody id="res"></tbody></table></div>
-      <p class="note" id="lg" style="margin:.6em 0 0"></p>
+      <p class="lbl">Trip</p>
+      <div class="trip2">
+        <label><span class="note">From</span><select id="from"></select></label>
+        <button class="swap" id="swap" aria-label="Swap From and To">⇄</button>
+        <label><span class="note">To</span><select id="to"></select></label>
+      </div>
+      <div style="margin-top:12px"><button class="go" id="build">Build route</button></div>
+      <p class="status" id="status" aria-live="polite">Loading map data…</p>
+      <div id="tripres"></div>
+    </div>
+    <div class="card">
+      <details id="checkbox"><summary><b style="color:var(--ink)">Check for SOR · 6 tests</b> (teacher)</summary>
+        <div style="margin-top:12px"><button id="run" style="width:100%">Run 6 tests</button></div>
+        <div class="score" style="margin-top:12px"><b id="score">–/–</b><span class="note">tests: fastest route</span></div>
+        <div class="scroll"><table><thead><tr><th>Test</th><th>Result</th><th>Your time</th><th>Visited</th></tr></thead><tbody id="res"></tbody></table></div>
+        <p class="note" id="lg" style="margin:.6em 0 0"></p>
+      </details>
     </div>
   </div>
 </section>
@@ -131,7 +157,7 @@ a{color:var(--blue)}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let CFG,CSV={edges:{}},NODES={},EDGES={},REF={},V='A',results=null,sel=0,worker=null,ready=false;
+let CFG,CSV={edges:{}},NODES={},EDGES={},REF={},V='A',results=null,sel=0,worker=null,ready=false,FROM='SCHOOL',TO='HUB',trip=null,clickNext='from',pins={},GR={};
 const parse=t=>{const [h,...rows]=t.trim().split(/\r?\n/);const k=h.split(',');return rows.map(r=>{const c=r.split(',');const o={};k.forEach((x,i)=>o[x]=c[i]);return o})};
 
 /* ---------- reference answers: Dijkstra in JS, from the same CSV ---------- */
@@ -151,22 +177,33 @@ function drawGraph(){
   EDGES.A.filter(e=>!open.has(key(e))).forEach(e=>L.polyline([ll(e.from),ll(e.to)],{color:'#d64545',weight:6,dashArray:'8 8',opacity:.9}).bindTooltip('closed: '+esc(e.street)).addTo(gGraph));
   ed.forEach(e=>{L.polyline([ll(e.from),ll(e.to)],{color:ave.has(e.street)?'#1f3b6e':'#3d5a8a',weight:ave.has(e.street)?4:3,opacity:.45}).bindTooltip(`${esc(e.street)} · ${e.minutes} min`).addTo(gGraph);
     const a=ll(e.from),b=ll(e.to);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{icon:L.divIcon({className:'',html:`<span class="wlab">${esc(e.minutes)}</span>`,iconSize:null,iconAnchor:[14,9]}),interactive:false}).addTo(gW)});
-  Object.values(NODES).forEach(n=>{const lm=CFG.landmarks[n.id];
-    L.circleMarker([+n.lat,+n.lon],{radius:lm?8:5,color:lm?'#2f6df6':'#1f3b6e',weight:lm?3:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(`<b>${esc(n.id)}</b><br>${esc(n.name)}`,{className:'nt'}).addTo(gNodes);
-    if(lm)L.marker([+n.lat,+n.lon],{icon:L.divIcon({className:'',html:`<span class="plab">${esc(lm)}</span>`,iconSize:null,iconAnchor:[-12,8]}),interactive:false}).addTo(gNodes)});
+  Object.values(NODES).forEach(n=>{if(CFG.landmarks[n.id])return;
+    L.circleMarker([+n.lat,+n.lon],{radius:4,color:'#1f3b6e',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(`<b>${esc(n.id)}</b><br>${esc(n.name)}`,{className:'nt'}).addTo(gGraph)});
+  drawPins();
   layers();
 }
+function pinHtml(id){const role=id==FROM?'from':id==TO?'to':'';return `<div class="pin ${role}"><i>${role=='from'?'A':role=='to'?'B':''}</i><b>${esc(CFG.landmarks[id])}</b></div>`}
+function drawPins(){gNodes.clearLayers();pins={};
+  Object.keys(CFG.landmarks).forEach(id=>{const m=L.marker(ll(id),{icon:L.divIcon({className:'',html:pinHtml(id),iconSize:null,iconAnchor:[0,0]}),keyboard:true,title:CFG.landmarks[id],riseOnHover:true}).addTo(gNodes);
+    m.on('click',()=>{if(clickNext=='from'){FROM=id;if(TO==id)TO=Object.keys(CFG.landmarks).find(k=>k!=id);clickNext='to'}else{if(id==FROM)return;TO=id;clickNext='from'}syncTrip();});pins[id]=m})}
+function syncTrip(){$('from').value=FROM;$('to').value=TO;Object.entries(pins).forEach(([id,m])=>m.setIcon(L.divIcon({className:'',html:pinHtml(id),iconSize:null,iconAnchor:[0,0]})));
+  trip=null;$('tripres').innerHTML='';showTrip();}
 function layers(){[[gGraph,'showG'],[gW,'showW']].forEach(([g,id])=>{if($(id).checked)map.addLayer(g);else map.removeLayer(g)})}
 let anim=null;
+function showTrip(){const ref=dijkstra(graphOf(V),FROM,TO);drawRoute({start:FROM,goal:TO},ref,trip)}
 function showTest(i){
   sel=i;document.querySelectorAll('#res tr').forEach((r,k)=>r.classList.toggle('sel',k==i));
-  const t=CFG.tests[i],ref=REF[V][i],r=results&&results.tests[i],name=id=>CFG.landmarks[id]||id;
+  drawRoute(CFG.tests[i],REF[V][i],results&&results.tests[i]);
+}
+function drawRoute(t,ref,r){
+  const name=id=>CFG.landmarks[id]||id;
   gRef.clearLayers();gRt.clearLayers();gVis.clearLayers();cancelAnimationFrame(anim);
   if($('teacher').checked)L.polyline(ref.path.map(ll),{color:'#e08a00',weight:5,dashArray:'10 8'}).addTo(gRef);
   const title=`${esc(name(t.start))} → ${esc(name(t.goal))}`;
   if(!r||!r.path||!r.path.length){$('trip').innerHTML=`<small>${title}</small><b>—</b><small>${$('teacher').checked?'Correct: '+ref.cost+' min':'No route yet'}</small>`;return}
   if($('showVis').checked&&Array.isArray(r.visited))r.visited.filter(v=>NODES[v]).forEach(v=>L.circleMarker(ll(v),{radius:12,stroke:false,fillColor:'#e08a00',fillOpacity:.3}).addTo(gVis));
   const pts=r.path.filter(p=>NODES[p]).map(ll);
+  r.path.slice(1,-1).filter(p=>NODES[p]).forEach(p=>L.circleMarker(ll(p),{radius:4,color:'#2f6df6',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(NODES[p].name),{className:'nt'}).addTo(gRt));
   const casing=L.polyline([],{color:'#fff',weight:11,opacity:1}).addTo(gRt),line=L.polyline([],{color:'#2f6df6',weight:7}).addTo(gRt),car=L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2f6df6',fillOpacity:1}).addTo(gRt);
   const seg=[];let total=0;for(let k=1;k<pts.length;k++){const d=map.distance(pts[k-1],pts[k]);seg.push(d);total+=d}
   const dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1800,t0=performance.now();
@@ -174,6 +211,7 @@ function showTest(i){
     for(let k=1;k<pts.length;k++){if(left>=seg[k-1]){cur.push(pts[k]);left-=seg[k-1];pos=pts[k]}else{const q=seg[k-1]?left/seg[k-1]:0;pos=[pts[k-1][0]+(pts[k][0]-pts[k-1][0])*q,pts[k-1][1]+(pts[k][1]-pts[k-1][1])*q];cur.push(pos);break}}
     casing.setLatLngs(cur);line.setLatLngs(cur);car.setLatLng(pos);if(f<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
+  map.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:15});
   $('trip').innerHTML=`<small>${title}</small><b>${esc(r.minutes)} min</b><small>${r.path.length} stops${r.vcount!=null?' · '+r.vcount+' visited':''}${$('teacher').checked?' · correct: '+ref.cost:''}</small>`;
 }
 
@@ -183,7 +221,7 @@ function setVariant(v){V=v;results=null;
   $('vdesc').textContent=CFG.variants[V].desc;$('dv').textContent=V+' · '+CFG.variants[V].title;
   $('tn').innerHTML=Object.values(NODES).map(n=>`<tr><td>${esc(n.id)}</td><td>${esc(n.name)}</td><td class="n">${esc(n.lat)}</td><td class="n">${esc(n.lon)}</td></tr>`).join('');
   $('te').innerHTML=EDGES[V].map(e=>`<tr><td>${esc(e.from)}</td><td>${esc(e.to)}</td><td class="n">${esc(e.minutes)}</td><td>${esc(e.street)}</td></tr>`).join('');
-  drawGraph();renderResults();showTest(0);
+  drawGraph();renderResults();syncTrip();
 }
 function renderResults(){
   let pass=0;
@@ -251,28 +289,39 @@ let py=null;
 self.onmessage=async e=>{try{if(!py){postMessage({s:'Loading Python (first time ~10 MB)…'});py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'});postMessage({s:'Python ready.'})}
 const d=e.data;py.globals.set('CODE',d.code);py.globals.set('NODES',d.nodes);py.globals.set('EDGES',py.toPy(d.edges));py.globals.set('VAR',d.v);py.globals.set('TESTS',py.toPy(d.tests));
 postMessage({s:'Running your code…'});const r=py.runPython(d.harness);postMessage({done:JSON.parse(r)})}catch(err){postMessage({fail:String(err)})}};`;
-function run(){
-  const code=$('code').value;if(!code.trim()){$('status').textContent='Choose route.py first.';return}
+function runPy(pairs,done){
+  const code=$('code').value;if(!code.trim()){$('status').textContent='Upload route.py first (step 2).';$('drop').focus();return}
   if(!worker){worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));ready=false}
-  $('run').disabled=true;$('status').textContent='Starting…';
-  const stop=()=>{worker.terminate();worker=null;$('run').disabled=false;$('status').textContent='Stopped: more than '+CFG.time_limit_s+' s (an endless loop?).'};
+  $('run').disabled=$('build').disabled=true;$('status').textContent='Starting…';
+  const stop=()=>{worker.terminate();worker=null;$('run').disabled=$('build').disabled=false;$('status').textContent='Stopped: more than '+CFG.time_limit_s+' s (an endless loop?).'};
   let timer=setTimeout(stop,ready?CFG.time_limit_s*1000:120000);
   worker.onmessage=e=>{const m=e.data;if(m.s){$('status').textContent=m.s;if(m.s.startsWith('Running')){ready=true;clearTimeout(timer);timer=setTimeout(stop,CFG.time_limit_s*1000)}return}
-    clearTimeout(timer);$('run').disabled=false;if(m.fail){$('status').textContent='Error: '+m.fail;return}check(m.done)};
-  worker.postMessage({code,nodes:CSV.nodes,edges:CSV.edges,v:V,tests:CFG.tests.map(t=>[t.start,t.goal]),harness:PY});
+    clearTimeout(timer);$('run').disabled=$('build').disabled=false;if(m.fail){$('status').textContent='Error: '+m.fail;return}done(m.done)};
+  worker.postMessage({code,nodes:CSV.nodes,edges:CSV.edges,v:V,tests:pairs,harness:PY});
 }
+function verdict(r,t,best){const em=new Map();EDGES[V].forEach(e=>{em.set(e.from+'|'+e.to,+e.minutes);em.set(e.to+'|'+e.from,+e.minutes)});const x={...r};
+  if(r.err){x.verdict='bad';x.why=r.err.slice(0,40)}
+  else if(!r.path.length||r.path[0]!=t.start||r.path[r.path.length-1]!=t.goal){x.verdict='bad';x.why='wrong start/end'}
+  else{let sum=0,ok=true;for(let k=0;k<r.path.length-1;k++){const w=em.get(r.path[k]+'|'+r.path[k+1]);if(w==null){ok=false;x.why='no road '+r.path[k]+'→'+r.path[k+1];break}sum+=w}
+    if(!ok)x.verdict='bad';else if(Math.abs(sum-r.minutes)>0.05){x.verdict='bad';x.why='time ≠ sum ('+sum.toFixed(1)+')'}else if(sum>best+0.05)x.verdict='slow';else x.verdict='pass'}
+  if(x.minutes!=null)x.minutes=Math.round(x.minutes*10)/10;return x}
+function build(){
+  if(FROM==TO){$('status').textContent='Choose two different places.';return}
+  runPy([[FROM,TO]],o=>{
+    $('out').textContent=((o.stdout||'')+(o.err?'\n'+o.err:''))||'(no output)';
+    if(o.err){$('status').textContent='Error in your code — see “Output of your program” below.';trip=null;$('tripres').innerHTML='<span class="pill bad">code error</span>';showTrip();return}
+    const ref=dijkstra(graphOf(V),FROM,TO);trip=verdict(o.tests[0],{start:FROM,goal:TO},ref.cost);
+    const v=trip.verdict=='pass'?'<span class="pill ok">fastest route ✓</span>':trip.verdict=='slow'?'<span class="pill part">valid, but not the fastest</span>':`<span class="pill bad">${esc(trip.why||'error')}</span>`;
+    $('tripres').innerHTML=`<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="big">${trip.minutes!=null?esc(trip.minutes)+' min':'—'}</span>${v}</div>${trip.path&&trip.path.length?`<p class="note" style="margin:.4em 0 0">${trip.path.map(p=>esc(CFG.landmarks[p]||(NODES[p]?NODES[p].name:p))).join(' → ')}</p>`:''}`;
+    $('status').textContent='Done. Try other places or another variant.';showTrip()});
+}
+function run(){runPy(CFG.tests.map(t=>[t.start,t.goal]),check)}
 function check(o){
   $('out').textContent=((o.stdout||'')+(o.err?'\n'+o.err:''))||'(no output)';
-  const em=new Map();EDGES[V].forEach(e=>{em.set(e.from+'|'+e.to,+e.minutes);em.set(e.to+'|'+e.from,+e.minutes)});
   const expN=Object.keys(NODES).length,expM=EDGES[V].length;results={tests:[],lg:''};
   if(o.err){results.tests=CFG.tests.map(()=>({verdict:'bad',why:'code error'}));results.lg='Your code stopped with an error — see “Output of your program”.';$('status').textContent='Error in your code.';renderResults();showTest(0);return}
   results.lg=o.lg?`load_graph: ${o.lg[0]} nodes, ${o.lg[1]} roads ${o.lg[0]==expN&&o.lg[1]==expM?'✓':'(expected '+expN+' nodes, '+expM+' roads)'}`:'load_graph returned something unusual';
-  o.tests.forEach((r,i)=>{const t=CFG.tests[i],best=REF[V][i].cost,x={...r};
-    if(r.err){x.verdict='bad';x.why=r.err.slice(0,40)}
-    else if(!r.path.length||r.path[0]!=t.start||r.path[r.path.length-1]!=t.goal){x.verdict='bad';x.why='wrong start/end'}
-    else{let sum=0,ok=true;for(let k=0;k<r.path.length-1;k++){const w=em.get(r.path[k]+'|'+r.path[k+1]);if(w==null){ok=false;x.why='no road '+r.path[k]+'→'+r.path[k+1];break}sum+=w}
-      if(!ok)x.verdict='bad';else if(Math.abs(sum-r.minutes)>0.05){x.verdict='bad';x.why='time ≠ sum ('+sum.toFixed(1)+')'}else if(sum>best+0.05)x.verdict='slow';else x.verdict='pass'}
-    if(x.minutes!=null)x.minutes=Math.round(x.minutes*10)/10;results.tests.push(x)});
+  o.tests.forEach((r,i)=>results.tests.push(verdict(r,CFG.tests[i],REF[V][i].cost)));
   $('status').textContent=`Done: ${results.tests.filter(x=>x.verdict=='pass').length} of ${CFG.tests.length} tests are the fastest route.`;
   renderResults();showTest(0);
 }
@@ -288,8 +337,12 @@ $('file').addEventListener('change',e=>pick(e.target.files[0]));
 ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
 $('drop').addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
 $('run').addEventListener('click',run);
+$('build').addEventListener('click',build);
+$('swap').addEventListener('click',()=>{[FROM,TO]=[TO,FROM];syncTrip()});
+$('from').addEventListener('change',e=>{FROM=e.target.value;if(FROM==TO)TO=Object.keys(CFG.landmarks).find(k=>k!=FROM);clickNext='to';syncTrip()});
+$('to').addEventListener('change',e=>{TO=e.target.value;if(FROM==TO)FROM=Object.keys(CFG.landmarks).find(k=>k!=TO);clickNext='from';syncTrip()});
 ['showG','showW'].forEach(id=>$(id).addEventListener('change',layers));
-['showVis','teacher'].forEach(id=>$(id).addEventListener('change',()=>{renderResults();showTest(sel)}));
+['showVis','teacher'].forEach(id=>$(id).addEventListener('change',()=>{renderResults();showTrip()}));
 (async()=>{
   try{
     const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
@@ -297,7 +350,8 @@ $('run').addEventListener('click',run);
     for(const v of Object.keys(CFG.variants))CSV.edges[v]=await get(`data/edges_${v}.csv`);
     parse(CSV.nodes).forEach(n=>NODES[n.id]=n);for(const v in CSV.edges){EDGES[v]=parse(CSV.edges[v]);const g=graphOf(v);REF[v]=CFG.tests.map(t=>dijkstra(g,t.start,t.goal))}
     map.fitBounds(L.latLngBounds(Object.values(NODES).map(n=>[+n.lat,+n.lon])).pad(0.08));
-    setVariant('A');$('status').textContent='Ready. Choose your variant and upload route.py.';
+    const opts=Object.entries(CFG.landmarks).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');$('from').innerHTML=opts;$('to').innerHTML=opts;
+    setVariant('A');$('status').textContent='Ready. Upload route.py, then press Build route.';
   }catch(err){$('status').textContent='Could not load the data files ('+err.message+'). Open the site through GitHub Pages or a local server, not by double-clicking the file.'}
 })();
 }
