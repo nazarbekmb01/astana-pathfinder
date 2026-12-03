@@ -336,6 +336,7 @@ self.onmessage=async e=>{try{if(!py){postMessage({s:'Loading Python (first time 
 const d=e.data;py.globals.set('CODE',d.code);py.globals.set('NODES',d.nodes);py.globals.set('EDGES',py.toPy(d.edges));py.globals.set('VAR',d.v);py.globals.set('TESTS',py.toPy(d.tests));
 postMessage({s:'Running your code…'});const r=py.runPython(d.harness);postMessage({done:JSON.parse(r)})}catch(err){postMessage({fail:String(err)})}};`;
 function runPy(pairs,done){
+  if(!CSV.nodes||!CFG){$('status').textContent='Map data is still loading… try again in a second.';return}
   const code=$('code').value;if(!code.trim()){$('status').textContent='Upload route.py first (step 2).';$('drop').focus();return}
   if(!worker){worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));ready=false}
   $('run').disabled=$('build').disabled=true;$('status').textContent='Starting…';
