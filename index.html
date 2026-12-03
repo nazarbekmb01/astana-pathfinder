@@ -198,7 +198,7 @@ function roadPopup(k,latlng){const[a,b]=k.split('|'),base=(BASE[V].find(e=>ekey(
   L.popup({maxWidth:300}).setLatLng(latlng).setContent(html).openOn(map)}
 function evButton(b){const k=b.dataset.k,t=b.dataset.ev;
   if(t=='none')setEvent(k,null);else if(t=='set'){const m=Math.round(parseFloat($('evm').value)*10)/10;if(!(m>0)){$('evm').focus();return}setEvent(k,{k:'set',m})}else setEvent(k,{k:t})}
-document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-del]');if(d)setEvent(d.dataset.del,null)});
+document.addEventListener('click',e=>{const t=e.target.closest?e.target:e.target.parentElement;if(!t)return;const b=t.closest('[data-ev]');if(b){e.preventDefault();evButton(b);return}const d=t.closest('[data-del]');if(d)setEvent(d.dataset.del,null)},true);
 function graphOf(v){const g={};EDGES[v].forEach(e=>{(g[e.from]??={})[e.to]=+e.minutes;(g[e.to]??={})[e.from]=+e.minutes});return g}
 function dijkstra(g,s,t){const d={[s]:0},p={[s]:null},done=new Set();for(;;){let u=null,b=Infinity;for(const k in d)if(!done.has(k)&&d[k]<b){b=d[k];u=k}if(u===null||u===t)break;done.add(u);for(const[v,w]of Object.entries(g[u]||{}))if(b+w<(d[v]??Infinity)-1e-9){d[v]=b+w;p[v]=u}}
   const path=[];let x=t;while(x!=null){path.unshift(x);x=p[x]}return{cost:Math.round(d[t]*10)/10,path}}
@@ -243,13 +243,14 @@ function showTest(i){
 function drawRoute(t,ref,r){
   const name=id=>CFG.landmarks[id]||id;
   gRef.clearLayers();gRt.clearLayers();gVis.clearLayers();cancelAnimationFrame(anim);
-  if($('teacher').checked)L.polyline(pathGeom(ref.path),{color:'#e08a00',weight:5,dashArray:'10 8'}).addTo(gRef);
+  if($('teacher').checked)L.polyline(pathGeom(ref.path),{color:'#e08a00',weight:5,dashArray:'10 8',interactive:false}).addTo(gRef);
   const title=`${esc(name(t.start))} → ${esc(name(t.goal))}`;
   if(!r||!r.path||!r.path.length){$('trip').innerHTML=`<small>${title}</small><b>—</b><small>${$('teacher').checked?'Correct: '+ref.cost+' min':'No route yet'}</small>`;return}
   if($('showVis').checked&&Array.isArray(r.visited))r.visited.filter(v=>NODES[v]).forEach(v=>L.circleMarker(ll(v),{radius:12,stroke:false,fillColor:'#e08a00',fillOpacity:.3}).addTo(gVis));
   const pts=pathGeom(r.path);
   r.path.slice(1,-1).filter(p=>NODES[p]).forEach(p=>L.circleMarker(ll(p),{radius:4,color:'#2f6df6',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(NODES[p].name),{className:'nt'}).addTo(gRt));
-  const casing=L.polyline([],{color:'#fff',weight:11,opacity:1}).addTo(gRt),line=L.polyline([],{color:'#2f6df6',weight:7}).addTo(gRt),car=L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2f6df6',fillOpacity:1}).addTo(gRt);
+  const casing=L.polyline([],{color:'#fff',weight:11,opacity:1,interactive:false}).addTo(gRt),line=L.polyline([],{color:'#2f6df6',weight:7,interactive:false}).addTo(gRt),car=L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2f6df6',fillOpacity:1,interactive:false}).addTo(gRt);
+  gEdit.eachLayer(l=>l.bringToFront());
   const seg=[];let total=0;for(let k=1;k<pts.length;k++){const d=map.distance(pts[k-1],pts[k]);seg.push(d);total+=d}
   const dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(4000,1200+total*0.25),t0=performance.now();
   const step=now=>{const f=Math.min(1,(now-t0)/dur);let left=f*total,cur=[pts[0]],pos=pts[0];
@@ -382,7 +383,6 @@ $('file').addEventListener('change',e=>pick(e.target.files[0]));
 ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
 $('drop').addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
 $('run').addEventListener('click',run);
-map.on('popupopen',e=>{const el=e.popup.getElement();if(el)el.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>evButton(b)))});
 $('build').addEventListener('click',build);
 $('editRoads').addEventListener('change',()=>{if($('editRoads').checked){$('showG').checked=true;$('showW').checked=true}drawGraph();$('status').textContent=$('editRoads').checked?'Click any road on the map to add a traffic jam, an accident or a closure.':'Road editing off.'});
 $('evclear').addEventListener('click',()=>{EV={};applyEvents();results=null;drawGraph();renderResults();renderEvents();syncTrip();$('status').textContent='All events cleared.'});
