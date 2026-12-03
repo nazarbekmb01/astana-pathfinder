@@ -1,42 +1,42 @@
 from,to,minutes,street
-TUR_SYG,TUR_ORY,3.9,Turan
-TUR_ORY,TUR_BUK,2.3,Turan
-TUR_ULY,TUR_RYS,3.3,Turan
-KAB_SYG,KAB_ORY,6.1,Kabanbay batyr
-KAB_ORY,KAB_BUK,2.5,Kabanbay batyr
-KAB_BUK,KAB_ULY,1.6,Kabanbay batyr
-KAB_ULY,KAB_RYS,3.2,Kabanbay batyr
-SAU_SYG,SAU_ORY,4.7,Sauran
-TRK_SYG,TRK_ORY,4.5,Turkistan
-TRK_ORY,TRK_BUK,3.3,Turkistan
-TRK_BUK,TRK_ULY,2.0,Turkistan
-MAN_SYG,MAN_ORY,3.4,Mangilik El
-MAN_ORY,MAN_BUK,2.6,Mangilik El
+TUR_SYG,TUR_ORY,3.7,Turan
+TUR_ORY,TUR_BUK,2.7,Turan
+TUR_ULY,TUR_RYS,4.1,Turan
+KAB_SYG,KAB_ORY,5.8,Kabanbay batyr
+KAB_ORY,KAB_BUK,2.7,Kabanbay batyr
+KAB_BUK,KAB_ULY,1.7,Kabanbay batyr
+KAB_ULY,KAB_RYS,3.3,Kabanbay batyr
+SAU_SYG,SAU_ORY,5.5,Sauran
+TRK_SYG,TRK_ORY,5.5,Turkistan
+TRK_ORY,TRK_BUK,3.9,Turkistan
+TRK_BUK,TRK_ULY,2.4,Turkistan
+MAN_SYG,MAN_ORY,3.7,Mangilik El
+MAN_ORY,MAN_BUK,2.7,Mangilik El
 MAN_BUK,MAN_ULY,1.7,Mangilik El
-MAN_ULY,MAN_RYS,3.1,Mangilik El
-TUR_SYG,KAB_SYG,2.4,Syganak
-KAB_SYG,SAU_SYG,2.6,Syganak
-SAU_SYG,TRK_SYG,1.9,Syganak
-TRK_SYG,MAN_SYG,1.9,Syganak
-TUR_ORY,KAB_ORY,2.6,Orynbor
-KAB_ORY,SAU_ORY,2.3,Orynbor
-SAU_ORY,TRK_ORY,2.0,Orynbor
-TRK_ORY,MAN_ORY,1.8,Orynbor
-TUR_BUK,KAB_BUK,3.4,Bukhar zhyrau
-TRK_BUK,MAN_BUK,2.1,Bukhar zhyrau
+MAN_ULY,MAN_RYS,3.4,Mangilik El
+TUR_SYG,KAB_SYG,2.8,Syganak
+KAB_SYG,SAU_SYG,3.0,Syganak
+SAU_SYG,TRK_SYG,2.5,Syganak
+TRK_SYG,MAN_SYG,2.8,Syganak
+TUR_ORY,KAB_ORY,3.2,Orynbor
+KAB_ORY,SAU_ORY,2.0,Orynbor
+SAU_ORY,TRK_ORY,2.8,Orynbor
+TRK_ORY,MAN_ORY,2.2,Orynbor
+TUR_BUK,KAB_BUK,3.8,Bukhar zhyrau
+TRK_BUK,MAN_BUK,2.6,Bukhar zhyrau
 TUR_ULY,KAB_ULY,2.3,Uly Dala
-KAB_ULY,TRK_ULY,2.6,Uly Dala
-TRK_ULY,MAN_ULY,1.5,Uly Dala
-TUR_RYS,KAB_RYS,2.9,Ryskulov
-SCHOOL,TUR_SYG,3.5,Syganak
-SCHOOL,KHAN,3.1,Dostyk
-KHAN,TUR_SYG,1.9,Turan
-KHAN,KAB_SYG,3.3,Dostyk
-BAITEREK,SAU_SYG,2.6,Nurzhol blvd
-BAITEREK,TRK_SYG,2.4,Nurzhol blvd
-BAITEREK,MAN_SYG,2.9,Nurzhol blvd
-ARENA,TUR_ORY,2.3,Arena drive
-ARENA,KAB_BUK,3.0,Arena drive
-HUB,TRK_ULY,3.3,Hub access
-HUB,KAB_RYS,3.0,Ryskulov
-HUB,MAN_RYS,2.7,Ryskulov
+KAB_ULY,TRK_ULY,2.7,Uly Dala
+TRK_ULY,MAN_ULY,1.7,Uly Dala
+TUR_RYS,KAB_RYS,4.5,Hussein bin Talal
+SCHOOL,TUR_SYG,5.3,Syganak
+SCHOOL,KHAN,4.4,Khalifa bin Zayed
+KHAN,TUR_SYG,2.1,Turan
+KHAN,KAB_SYG,4.8,Dostyk
+BAITEREK,SAU_SYG,3.6,Nurzhol blvd
+BAITEREK,TRK_SYG,3.1,Nurzhol blvd
+BAITEREK,MAN_SYG,4.3,Nurzhol blvd
+ARENA,TUR_ORY,3.8,Arena drive
+ARENA,KAB_BUK,5.1,Arena drive
+HUB,TRK_ULY,4.9,Hub access
+HUB,KAB_RYS,5.2,Ryskulov
+HUB,MAN_RYS,4.3,Ryskulov

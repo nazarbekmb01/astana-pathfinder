@@ -148,7 +148,7 @@ select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(-
       <div class="scroll"><table><thead><tr><th>id</th><th>name</th><th>lat</th><th>lon</th></tr></thead><tbody id="tn"></tbody></table></div>
       <div class="scroll"><table><thead><tr><th>from</th><th>to</th><th>minutes</th><th>street</th></tr></thead><tbody id="te"></tbody></table></div>
     </div>
-    <p class="note" style="margin-top:10px">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Nodes sit on real junctions (positions accurate to about 20 m); travel times are estimates (night trip School → Astana Hub ≈ 19.5 min; Yandex Maps showed 19).</p>
+    <p class="note" style="margin-top:10px">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Nodes are real junctions taken from OpenStreetMap, and routes are drawn along the real streets. Travel time = road length ÷ speed (avenues 33 km/h, other streets 20 km/h) + 0.8 min per junction; night trip School → Astana Hub ≈ 23.3 min.</p>
   </div>
 </section>
 
@@ -171,12 +171,17 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribu
 const gGraph=L.layerGroup().addTo(map),gW=L.layerGroup().addTo(map),gVis=L.layerGroup().addTo(map),gRef=L.layerGroup().addTo(map),gRt=L.layerGroup().addTo(map),gNodes=L.layerGroup().addTo(map);
 const ll=id=>[+NODES[id].lat,+NODES[id].lon];
 const AVE=()=>new Set(CFG.avenues);
+let ROADS={};
+/* real street geometry between two neighbouring nodes (from OpenStreetMap); straight line if unknown */
+function geom(a,b){const k=[a,b].sort().join('|'),r=ROADS[k];if(!r)return[ll(a),ll(b)];return a<b?r.pts:r.pts.slice().reverse()}
+function pathGeom(path){const out=[];path.filter(p=>NODES[p]).forEach((p,i,arr)=>{if(!i){out.push(ll(p));return}const g=geom(arr[i-1],p);out.push(...g.slice(1))});return out}
+const mid=pts=>{let tot=0;const d=[];for(let k=1;k<pts.length;k++){const x=map.distance(pts[k-1],pts[k]);d.push(x);tot+=x}let h=tot/2;for(let k=1;k<pts.length;k++){if(h<=d[k-1]){const q=d[k-1]?h/d[k-1]:0;return[pts[k-1][0]+(pts[k][0]-pts[k-1][0])*q,pts[k-1][1]+(pts[k][1]-pts[k-1][1])*q]}h-=d[k-1]}return pts[0]};
 function drawGraph(){
   gGraph.clearLayers();gW.clearLayers();gNodes.clearLayers();
   const ave=AVE(),ed=EDGES[V],key=e=>[e.from,e.to].sort().join('|'),open=new Set(ed.map(key));
-  EDGES.A.filter(e=>!open.has(key(e))).forEach(e=>L.polyline([ll(e.from),ll(e.to)],{color:'#d64545',weight:6,dashArray:'8 8',opacity:.9}).bindTooltip('closed: '+esc(e.street)).addTo(gGraph));
-  ed.forEach(e=>{L.polyline([ll(e.from),ll(e.to)],{color:ave.has(e.street)?'#1f3b6e':'#3d5a8a',weight:ave.has(e.street)?4:3,opacity:.45}).bindTooltip(`${esc(e.street)} · ${e.minutes} min`).addTo(gGraph);
-    const a=ll(e.from),b=ll(e.to);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{icon:L.divIcon({className:'',html:`<span class="wlab">${esc(e.minutes)}</span>`,iconSize:null,iconAnchor:[14,9]}),interactive:false}).addTo(gW)});
+  EDGES.A.filter(e=>!open.has(key(e))).forEach(e=>L.polyline(geom(e.from,e.to),{color:'#d64545',weight:6,dashArray:'8 8',opacity:.9}).bindTooltip('closed: '+esc(e.street)).addTo(gGraph));
+  ed.forEach(e=>{const g=geom(e.from,e.to);L.polyline(g,{color:ave.has(e.street)?'#1f3b6e':'#3d5a8a',weight:ave.has(e.street)?4:3,opacity:.45}).bindTooltip(`${esc(e.street)} · ${e.minutes} min`).addTo(gGraph);
+    L.marker(mid(g),{icon:L.divIcon({className:'',html:`<span class="wlab">${esc(e.minutes)}</span>`,iconSize:null,iconAnchor:[14,9]}),interactive:false}).addTo(gW)});
   Object.values(NODES).forEach(n=>{if(CFG.landmarks[n.id])return;
     L.circleMarker([+n.lat,+n.lon],{radius:4,color:'#1f3b6e',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(`<b>${esc(n.id)}</b><br>${esc(n.name)}`,{className:'nt'}).addTo(gGraph)});
   drawPins();
@@ -198,15 +203,15 @@ function showTest(i){
 function drawRoute(t,ref,r){
   const name=id=>CFG.landmarks[id]||id;
   gRef.clearLayers();gRt.clearLayers();gVis.clearLayers();cancelAnimationFrame(anim);
-  if($('teacher').checked)L.polyline(ref.path.map(ll),{color:'#e08a00',weight:5,dashArray:'10 8'}).addTo(gRef);
+  if($('teacher').checked)L.polyline(pathGeom(ref.path),{color:'#e08a00',weight:5,dashArray:'10 8'}).addTo(gRef);
   const title=`${esc(name(t.start))} → ${esc(name(t.goal))}`;
   if(!r||!r.path||!r.path.length){$('trip').innerHTML=`<small>${title}</small><b>—</b><small>${$('teacher').checked?'Correct: '+ref.cost+' min':'No route yet'}</small>`;return}
   if($('showVis').checked&&Array.isArray(r.visited))r.visited.filter(v=>NODES[v]).forEach(v=>L.circleMarker(ll(v),{radius:12,stroke:false,fillColor:'#e08a00',fillOpacity:.3}).addTo(gVis));
-  const pts=r.path.filter(p=>NODES[p]).map(ll);
+  const pts=pathGeom(r.path);
   r.path.slice(1,-1).filter(p=>NODES[p]).forEach(p=>L.circleMarker(ll(p),{radius:4,color:'#2f6df6',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(NODES[p].name),{className:'nt'}).addTo(gRt));
   const casing=L.polyline([],{color:'#fff',weight:11,opacity:1}).addTo(gRt),line=L.polyline([],{color:'#2f6df6',weight:7}).addTo(gRt),car=L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2f6df6',fillOpacity:1}).addTo(gRt);
   const seg=[];let total=0;for(let k=1;k<pts.length;k++){const d=map.distance(pts[k-1],pts[k]);seg.push(d);total+=d}
-  const dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1800,t0=performance.now();
+  const dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(4000,1200+total*0.25),t0=performance.now();
   const step=now=>{const f=Math.min(1,(now-t0)/dur);let left=f*total,cur=[pts[0]],pos=pts[0];
     for(let k=1;k<pts.length;k++){if(left>=seg[k-1]){cur.push(pts[k]);left-=seg[k-1];pos=pts[k]}else{const q=seg[k-1]?left/seg[k-1]:0;pos=[pts[k-1][0]+(pts[k][0]-pts[k-1][0])*q,pts[k-1][1]+(pts[k][1]-pts[k-1][1])*q];cur.push(pos);break}}
     casing.setLatLngs(cur);line.setLatLngs(cur);car.setLatLng(pos);if(f<1)anim=requestAnimationFrame(step)};
@@ -348,6 +353,7 @@ $('to').addEventListener('change',e=>{TO=e.target.value;if(FROM==TO)FROM=Object.
     const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
     CFG=JSON.parse(await get('data/config.json'));CSV.nodes=await get('data/nodes.csv');
     for(const v of Object.keys(CFG.variants))CSV.edges[v]=await get(`data/edges_${v}.csv`);
+    try{ROADS=JSON.parse(await get('data/roads.json'))}catch(e){ROADS={}}
     parse(CSV.nodes).forEach(n=>NODES[n.id]=n);for(const v in CSV.edges){EDGES[v]=parse(CSV.edges[v]);const g=graphOf(v);REF[v]=CFG.tests.map(t=>dijkstra(g,t.start,t.goal))}
     map.fitBounds(L.latLngBounds(Object.values(NODES).map(n=>[+n.lat,+n.lon])).pad(0.08));
     const opts=Object.entries(CFG.landmarks).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');$('from').innerHTML=opts;$('to').innerHTML=opts;
