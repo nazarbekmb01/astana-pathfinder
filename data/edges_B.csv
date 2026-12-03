@@ -1,0 +1,43 @@
+from,to,minutes,street
+TUR_SYG,TUR_ORY,7.4,Turan
+TUR_ORY,TUR_BUK,4.4,Turan
+TUR_BUK,TUR_ULY,3.1,Turan
+TUR_ULY,TUR_RYS,6.3,Turan
+KAB_SYG,KAB_ORY,7.2,Kabanbay batyr
+KAB_ORY,KAB_BUK,4.7,Kabanbay batyr
+KAB_BUK,KAB_ULY,3.1,Kabanbay batyr
+KAB_ULY,KAB_RYS,6.2,Kabanbay batyr
+SAU_SYG,SAU_ORY,6.1,Sauran
+TRK_SYG,TRK_ORY,5.8,Turkistan
+TRK_ORY,TRK_BUK,4.3,Turkistan
+TRK_BUK,TRK_ULY,2.6,Turkistan
+MAN_SYG,MAN_ORY,6.4,Mangilik El
+MAN_ORY,MAN_BUK,5.0,Mangilik El
+MAN_BUK,MAN_ULY,3.2,Mangilik El
+MAN_ULY,MAN_RYS,6.0,Mangilik El
+TUR_SYG,KAB_SYG,3.1,Syganak
+KAB_SYG,SAU_SYG,3.4,Syganak
+SAU_SYG,TRK_SYG,2.4,Syganak
+TRK_SYG,MAN_SYG,2.4,Syganak
+TUR_ORY,KAB_ORY,3.4,Orynbor
+KAB_ORY,SAU_ORY,3.0,Orynbor
+SAU_ORY,TRK_ORY,2.6,Orynbor
+TRK_ORY,MAN_ORY,2.3,Orynbor
+TUR_BUK,KAB_BUK,3.6,Bukhar zhyrau
+TRK_BUK,MAN_BUK,2.3,Bukhar zhyrau
+TUR_ULY,KAB_ULY,4.5,Uly Dala
+KAB_ULY,TRK_ULY,5.0,Uly Dala
+TRK_ULY,MAN_ULY,2.9,Uly Dala
+TUR_RYS,KAB_RYS,3.8,Ryskulov
+SCHOOL,TUR_SYG,4.6,Syganak
+SCHOOL,KHAN,4.0,Dostyk
+KHAN,TUR_SYG,3.7,Turan
+KHAN,KAB_SYG,4.3,Dostyk
+BAITEREK,SAU_SYG,3.4,Nurzhol blvd
+BAITEREK,TRK_SYG,3.2,Nurzhol blvd
+BAITEREK,MAN_SYG,3.7,Nurzhol blvd
+ARENA,TUR_ORY,3.0,Arena drive
+ARENA,KAB_BUK,3.9,Arena drive
+HUB,TRK_ULY,4.3,Hub access
+HUB,KAB_RYS,3.9,Ryskulov
+HUB,MAN_RYS,3.5,Ryskulov

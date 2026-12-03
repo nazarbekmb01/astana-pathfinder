@@ -1,0 +1,62 @@
+{
+ "tests": [
+  {
+   "start": "SCHOOL",
+   "goal": "HUB",
+   "public": true
+  },
+  {
+   "start": "SCHOOL",
+   "goal": "BAITEREK",
+   "public": true
+  },
+  {
+   "start": "HUB",
+   "goal": "SCHOOL",
+   "public": false
+  },
+  {
+   "start": "ARENA",
+   "goal": "BAITEREK",
+   "public": false
+  },
+  {
+   "start": "KHAN",
+   "goal": "HUB",
+   "public": false
+  },
+  {
+   "start": "BAITEREK",
+   "goal": "HUB",
+   "public": false
+  }
+ ],
+ "variants": {
+  "A": {
+   "title": "Night (00:00)",
+   "desc": "Empty roads."
+  },
+  "B": {
+   "title": "Rush hour (08:30)",
+   "desc": "Avenues ×1.9, other streets ×1.3."
+  },
+  "C": {
+   "title": "Road works",
+   "desc": "Turan closed between Bukhar zhyrau and Uly Dala; Kabanbay batyr ×1.6 between Syganak and Orynbor; Bukhar zhyrau ×1.2."
+  }
+ },
+ "landmarks": {
+  "SCHOOL": "Quantum STEM School",
+  "HUB": "Astana Hub",
+  "BAITEREK": "Baiterek",
+  "KHAN": "Khan Shatyr",
+  "ARENA": "Astana Arena"
+ },
+ "avenues": [
+  "Turan",
+  "Kabanbay batyr",
+  "Uly Dala",
+  "Mangilik El"
+ ],
+ "time_limit_s": 15
+}
