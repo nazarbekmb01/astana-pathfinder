@@ -257,7 +257,7 @@ function drawRoute(t,ref,r){
     for(let k=1;k<pts.length;k++){if(left>=seg[k-1]){cur.push(pts[k]);left-=seg[k-1];pos=pts[k]}else{const q=seg[k-1]?left/seg[k-1]:0;pos=[pts[k-1][0]+(pts[k][0]-pts[k-1][0])*q,pts[k-1][1]+(pts[k][1]-pts[k-1][1])*q];cur.push(pos);break}}
     casing.setLatLngs(cur);line.setLatLngs(cur);car.setLatLng(pos);if(f<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
-  map.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:15});
+  if(!$('editRoads').checked)map.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:15});  /* while editing roads, keep the teacher's view */
   $('trip').innerHTML=`<small>${title}</small><b>${esc(r.minutes)} min</b><small>${r.path.length} stops${r.vcount!=null?' · '+r.vcount+' visited':''}${$('teacher').checked?' · correct: '+ref.cost:''}</small>`;
 }
 
