@@ -70,12 +70,16 @@ select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(-
 .plab{font:700 13px Inter,sans-serif;color:#1d2733;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .leaflet-tooltip.nt{font:12px Inter,sans-serif}
 @media(max-width:600px){table{font-size:13px}#map{height:62vh}}
+.evl{list-style:none;margin:8px 0 0;padding:0}.evl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.evl button{padding:2px 9px;font-size:13px}.evbtn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evbtn button{padding:4px 10px;font-size:13px}
+.evpop b{display:block;font-size:15px}.evpop .note{font-size:13px}.evpop input{width:70px;padding:3px 6px}
+.evmark{font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 </style>
 </head>
 <body>
 <header class="band">
   <h1>Astana Pathfinder</h1>
-  <p>SOR · Dijkstra and A* on the real map of Astana’s Left Bank. Upload your <code>route.py</code>: it runs in this browser and draws your route from our school to Astana Hub.</p>
+  <p>SA (Summative Assessment) · Dijkstra and A* on the real map of Astana’s Left Bank. Upload your <code>route.py</code>: it runs in this browser and draws your route from our school to Astana Hub.</p>
 </header>
 
 <section class="band main">
@@ -117,7 +121,15 @@ select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(-
       <div id="tripres"></div>
     </div>
     <div class="card">
-      <details id="checkbox"><summary><b style="color:var(--ink)">Check for SOR · 6 tests</b> (teacher)</summary>
+      <details id="evbox"><summary><b style="color:var(--ink)">Live events</b> (teacher): traffic jam, accident, closed road</summary>
+        <label class="tg" style="margin-top:10px;display:inline-flex"><input type="checkbox" id="editRoads"> edit roads: click a road on the map</label>
+        <p class="note" style="margin:.5em 0 0">Changes apply on top of the variant. The student's code receives the changed <code>edges</code> file, so press <b>Build route</b> and the route is rebuilt.</p>
+        <ul class="evl" id="evlist"></ul>
+        <div class="evbtn"><button id="evclear">Clear all events</button></div>
+      </details>
+    </div>
+    <div class="card">
+      <details id="checkbox"><summary><b style="color:var(--ink)">Check for SA · 6 tests</b> (teacher)</summary>
         <div style="margin-top:12px"><button id="run" style="width:100%">Run 6 tests</button></div>
         <div class="score" style="margin-top:12px"><b id="score">–/–</b><span class="note">tests: fastest route</span></div>
         <div class="scroll"><table><thead><tr><th>Test</th><th>Result</th><th>Your time</th><th>Visited</th></tr></thead><tbody id="res"></tbody></table></div>
@@ -137,7 +149,7 @@ select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(-
       <li><code>shortest_path(graph, start, goal, coords=None)</code> → <code>(minutes, path)</code> or <code>(minutes, path, visited)</code>.</li>
     </ol>
     <p class="note">The site puts <code>data/nodes.csv</code> and <code>data/edges_A.csv</code>, <code>_B</code>, <code>_C</code> next to your code, exactly like your VS Code folder. A test passes when the route uses real roads, its time equals the sum of its roads, and it is the fastest. Time limit: 15 s.</p>
-    <p class="note">Downloads: <a href="files/SOR_Astana_Pathfinder_students.zip" download>student pack (.zip)</a> · <a href="data/nodes.csv" download>nodes.csv</a> · <a href="data/edges_A.csv" download>edges_A.csv</a> · <a href="data/edges_B.csv" download>edges_B.csv</a> · <a href="data/edges_C.csv" download>edges_C.csv</a></p>
+    <p class="note">Downloads: <a href="files/SA_Astana_Pathfinder_students.zip" download>student pack (.zip)</a> · <a href="data/nodes.csv" download>nodes.csv</a> · <a href="data/edges_A.csv" download>edges_A.csv</a> · <a href="data/edges_B.csv" download>edges_B.csv</a> · <a href="data/edges_C.csv" download>edges_C.csv</a></p>
   </div>
 </section>
 
@@ -157,10 +169,36 @@ select{width:100%;font:15px Inter,sans-serif;padding:10px;border:1px solid var(-
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let CFG,CSV={edges:{}},NODES={},EDGES={},REF={},V='A',results=null,sel=0,worker=null,ready=false,FROM='SCHOOL',TO='HUB',trip=null,clickNext='from',pins={},GR={};
+let CFG,CSV={edges:{}},NODES={},EDGES={},REF={},V='A',results=null,sel=0,worker=null,ready=false,FROM='SCHOOL',TO='HUB',trip=null,clickNext='from',pins={},GR={},BASE={},EV={};
 const parse=t=>{const [h,...rows]=t.trim().split(/\r?\n/);const k=h.split(',');return rows.map(r=>{const c=r.split(',');const o={};k.forEach((x,i)=>o[x]=c[i]);return o})};
 
 /* ---------- reference answers: Dijkstra in JS, from the same CSV ---------- */
+/* ---------- live events (teacher) ---------- */
+const ekey=(a,b)=>[a,b].sort().join('|');
+const EVK={jam:{t:'Traffic jam ×2',f:2,i:'🚗'},acc:{t:'Accident ×3',f:3,i:'⚠️'},closed:{t:'Closed',i:'⛔'},set:{t:'Set minutes',i:'⏱'}};
+function evMinutes(e){const x=EV[ekey(e.from,e.to)];if(!x)return +e.minutes;if(x.k=='closed')return null;if(x.k=='set')return x.m;return Math.round(+e.minutes*EVK[x.k].f*10)/10}
+const toCSV=list=>'from,to,minutes,street\n'+list.map(e=>[e.from,e.to,e.minutes,e.street].join(',')).join('\n')+'\n';
+function applyEvents(){
+  for(const v in BASE){EDGES[v]=BASE[v].map(e=>({...e,minutes:evMinutes(e)})).filter(e=>e.minutes!=null);CSV.edges[v]=toCSV(EDGES[v]);const g=graphOf(v);REF[v]=CFG.tests.map(t=>dijkstra(g,t.start,t.goal))}
+  try{localStorage.setItem('ap_events',JSON.stringify(EV))}catch(e){}
+}
+function evName(k){const[a,b]=k.split('|'),n=id=>CFG.landmarks[id]||(NODES[id]?NODES[id].name:id);return `${n(a)} — ${n(b)}`}
+function renderEvents(){const ks=Object.keys(EV);
+  $('evlist').innerHTML=ks.length?ks.map(k=>`<li><span>${EVK[EV[k].k].i} ${esc(EVK[EV[k].k].t)}${EV[k].k=='set'?': '+esc(EV[k].m)+' min':''}<br><span class="note">${esc(evName(k))}</span></span><button data-del="${esc(k)}" aria-label="Remove event">✕</button></li>`).join(''):'<li><span class="note">No events. Tick “edit roads”, then click a road.</span></li>';
+  gEv.clearLayers();ks.forEach(k=>{const[a,b]=k.split('|');if(!NODES[a]||!NODES[b])return;const g=geom(a,b),x=EV[k];
+    L.polyline(g,{color:x.k=='jam'?'#e08a00':'#d64545',weight:x.k=='closed'?7:6,opacity:.9,dashArray:x.k=='closed'?'8 8':null,interactive:false}).addTo(gEv);
+    L.marker(mid(g),{icon:L.divIcon({className:'',html:`<span class="evmark">${EVK[x.k].i}</span>`,iconSize:[20,20],iconAnchor:[10,10]}),interactive:false}).addTo(gEv)})}
+function setEvent(k,ev){if(ev)EV[k]=ev;else delete EV[k];map.closePopup();applyEvents();results=null;drawGraph();renderResults();renderEvents();
+  const had=trip&&$('code').value.trim();syncTrip();if(had)build();
+  $('status').textContent=(ev?EVK[ev.k].t+': '+evName(k):'Event removed')+(had?' — rebuilding the route…':'. Press Build route to see the new route.')}
+function roadPopup(k,latlng){const[a,b]=k.split('|'),base=(BASE[V].find(e=>ekey(e.from,e.to)==k)||{}),x=EV[k];
+  const html=`<div class="evpop"><b>${esc(base.street||'road')}</b><span class="note">${esc(evName(k))}<br>variant ${esc(V)}: ${esc(base.minutes)} min${x?' · now: '+esc(EVK[x.k].t):''}</span>
+  <div class="evbtn"><button data-ev="jam" data-k="${esc(k)}">🚗 Jam ×2</button><button data-ev="acc" data-k="${esc(k)}">⚠️ Accident ×3</button><button data-ev="closed" data-k="${esc(k)}">⛔ Close</button><button data-ev="none" data-k="${esc(k)}">Normal</button></div>
+  <div class="evbtn"><input type="number" min="0.1" step="0.1" id="evm" aria-label="Minutes" value="${esc(base.minutes)}"><button data-ev="set" data-k="${esc(k)}">Set minutes</button></div></div>`;
+  L.popup({maxWidth:300}).setLatLng(latlng).setContent(html).openOn(map)}
+function evButton(b){const k=b.dataset.k,t=b.dataset.ev;
+  if(t=='none')setEvent(k,null);else if(t=='set'){const m=Math.round(parseFloat($('evm').value)*10)/10;if(!(m>0)){$('evm').focus();return}setEvent(k,{k:'set',m})}else setEvent(k,{k:t})}
+document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-del]');if(d)setEvent(d.dataset.del,null)});
 function graphOf(v){const g={};EDGES[v].forEach(e=>{(g[e.from]??={})[e.to]=+e.minutes;(g[e.to]??={})[e.from]=+e.minutes});return g}
 function dijkstra(g,s,t){const d={[s]:0},p={[s]:null},done=new Set();for(;;){let u=null,b=Infinity;for(const k in d)if(!done.has(k)&&d[k]<b){b=d[k];u=k}if(u===null||u===t)break;done.add(u);for(const[v,w]of Object.entries(g[u]||{}))if(b+w<(d[v]??Infinity)-1e-9){d[v]=b+w;p[v]=u}}
   const path=[];let x=t;while(x!=null){path.unshift(x);x=p[x]}return{cost:Math.round(d[t]*10)/10,path}}
@@ -168,7 +206,7 @@ function dijkstra(g,s,t){const d={[s]:0},p={[s]:null},done=new Set();for(;;){let
 /* ---------- map ---------- */
 const map=L.map('map',{zoomControl:true,scrollWheelZoom:true});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const gGraph=L.layerGroup().addTo(map),gW=L.layerGroup().addTo(map),gVis=L.layerGroup().addTo(map),gRef=L.layerGroup().addTo(map),gRt=L.layerGroup().addTo(map),gNodes=L.layerGroup().addTo(map);
+const gGraph=L.layerGroup().addTo(map),gW=L.layerGroup().addTo(map),gVis=L.layerGroup().addTo(map),gRef=L.layerGroup().addTo(map),gRt=L.layerGroup().addTo(map),gNodes=L.layerGroup().addTo(map),gEv=L.layerGroup().addTo(map),gEdit=L.layerGroup().addTo(map);
 const ll=id=>[+NODES[id].lat,+NODES[id].lon];
 const AVE=()=>new Set(CFG.avenues);
 let ROADS={};
@@ -179,11 +217,13 @@ const mid=pts=>{let tot=0;const d=[];for(let k=1;k<pts.length;k++){const x=map.d
 function drawGraph(){
   gGraph.clearLayers();gW.clearLayers();gNodes.clearLayers();
   const ave=AVE(),ed=EDGES[V],key=e=>[e.from,e.to].sort().join('|'),open=new Set(ed.map(key));
-  EDGES.A.filter(e=>!open.has(key(e))).forEach(e=>L.polyline(geom(e.from,e.to),{color:'#d64545',weight:6,dashArray:'8 8',opacity:.9}).bindTooltip('closed: '+esc(e.street)).addTo(gGraph));
+  (BASE.A||EDGES.A).filter(e=>!open.has(key(e))&&!EV[key(e)]).forEach(e=>L.polyline(geom(e.from,e.to),{color:'#d64545',weight:6,dashArray:'8 8',opacity:.9}).bindTooltip('closed: '+esc(e.street)).addTo(gGraph));
   ed.forEach(e=>{const g=geom(e.from,e.to);L.polyline(g,{color:ave.has(e.street)?'#1f3b6e':'#3d5a8a',weight:ave.has(e.street)?4:3,opacity:.45}).bindTooltip(`${esc(e.street)} · ${e.minutes} min`).addTo(gGraph);
     L.marker(mid(g),{icon:L.divIcon({className:'',html:`<span class="wlab">${esc(e.minutes)}</span>`,iconSize:null,iconAnchor:[14,9]}),interactive:false}).addTo(gW)});
   Object.values(NODES).forEach(n=>{if(CFG.landmarks[n.id])return;
     L.circleMarker([+n.lat,+n.lon],{radius:4,color:'#1f3b6e',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(`<b>${esc(n.id)}</b><br>${esc(n.name)}`,{className:'nt'}).addTo(gGraph)});
+  gEdit.clearLayers();if($('editRoads').checked){const seen=new Set();Object.values(BASE).flat().forEach(e=>{const k=key(e);if(seen.has(k))return;seen.add(k);
+    L.polyline(geom(e.from,e.to),{color:'#000',opacity:0,weight:18}).on('click',ev=>roadPopup(k,ev.latlng)).bindTooltip(esc(e.street)+' — click to change').addTo(gEdit)})}
   drawPins();
   layers();
 }
@@ -342,7 +382,10 @@ $('file').addEventListener('change',e=>pick(e.target.files[0]));
 ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
 $('drop').addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
 $('run').addEventListener('click',run);
+map.on('popupopen',e=>{const el=e.popup.getElement();if(el)el.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>evButton(b)))});
 $('build').addEventListener('click',build);
+$('editRoads').addEventListener('change',()=>{if($('editRoads').checked){$('showG').checked=true;$('showW').checked=true}drawGraph();$('status').textContent=$('editRoads').checked?'Click any road on the map to add a traffic jam, an accident or a closure.':'Road editing off.'});
+$('evclear').addEventListener('click',()=>{EV={};applyEvents();results=null;drawGraph();renderResults();renderEvents();syncTrip();$('status').textContent='All events cleared.'});
 $('swap').addEventListener('click',()=>{[FROM,TO]=[TO,FROM];syncTrip()});
 $('from').addEventListener('change',e=>{FROM=e.target.value;if(FROM==TO)TO=Object.keys(CFG.landmarks).find(k=>k!=FROM);clickNext='to';syncTrip()});
 $('to').addEventListener('change',e=>{TO=e.target.value;if(FROM==TO)FROM=Object.keys(CFG.landmarks).find(k=>k!=TO);clickNext='from';syncTrip()});
@@ -354,10 +397,12 @@ $('to').addEventListener('change',e=>{TO=e.target.value;if(FROM==TO)FROM=Object.
     CFG=JSON.parse(await get('data/config.json'));CSV.nodes=await get('data/nodes.csv');
     for(const v of Object.keys(CFG.variants))CSV.edges[v]=await get(`data/edges_${v}.csv`);
     try{ROADS=JSON.parse(await get('data/roads.json'))}catch(e){ROADS={}}
-    parse(CSV.nodes).forEach(n=>NODES[n.id]=n);for(const v in CSV.edges){EDGES[v]=parse(CSV.edges[v]);const g=graphOf(v);REF[v]=CFG.tests.map(t=>dijkstra(g,t.start,t.goal))}
+    parse(CSV.nodes).forEach(n=>NODES[n.id]=n);for(const v in CSV.edges)BASE[v]=parse(CSV.edges[v]);
+    try{const s=JSON.parse(localStorage.getItem('ap_events')||'{}');if(s&&typeof s=='object')for(const k in s)if(s[k]&&EVK[s[k].k])EV[k]=s[k]}catch(e){}
+    applyEvents();
     map.fitBounds(L.latLngBounds(Object.values(NODES).map(n=>[+n.lat,+n.lon])).pad(0.08));
     const opts=Object.entries(CFG.landmarks).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');$('from').innerHTML=opts;$('to').innerHTML=opts;
-    setVariant('A');$('status').textContent='Ready. Upload route.py, then press Build route.';
+    setVariant('A');renderEvents();if(Object.keys(EV).length)$('evbox').open=true;$('status').textContent='Ready. Upload route.py, then press Build route.';
   }catch(err){$('status').textContent='Could not load the data files ('+err.message+'). Open the site through GitHub Pages or a local server, not by double-clicking the file.'}
 })();
 }

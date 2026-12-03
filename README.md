@@ -1,6 +1,6 @@
 # Astana Pathfinder
 
-Class website for the SOR (Unit 18, Dijkstra / A*). Students upload `route.py`; it runs in the browser (Pyodide) and the route is drawn on the OpenStreetMap map of Astana's Left Bank.
+Class website for the SA — Summative Assessment (Unit 18, Dijkstra / A*). Students upload `route.py`; it runs in the browser (Pyodide) and the route is drawn on the OpenStreetMap map of Astana's Left Bank.
 
 ## Publish on GitHub Pages (5 minutes)
 
@@ -13,7 +13,7 @@ Class website for the SOR (Unit 18, Dijkstra / A*). Students upload `route.py`; 
 
 ## Test before the lesson
 
-Open the site → variant **A** → upload the teacher solution (`SOR_route_solution_TEACHER.py`, NOT in this repository) → **Run all tests** → you should see **6/6**.
+Open the site → variant **A** → upload the teacher solution (`SA_route_solution_TEACHER.py`, NOT in this repository) → **Run 6 tests** (block “Check for SA”) → you should see **6/6**.
 
 To try it on your own computer without GitHub: open a terminal in this folder and run `python -m http.server 8000`, then open `http://localhost:8000`. (Double-clicking `index.html` does not work: the browser blocks reading the data files.)
 
